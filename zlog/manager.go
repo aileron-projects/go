@@ -195,13 +195,15 @@ func (m *FileManager) Manage() error {
 	totalSize := int64(0)
 	var errs []error
 	for i, file := range files {
+		totalSize += file.size
 		if m.maxHistory > 0 && i >= m.maxHistory {
 			errs = appendNonNil(errs, os.Remove(file.path))
+			continue
 		}
 		if m.maxAge > 0 && file.age > m.maxAge {
 			errs = appendNonNil(errs, os.Remove(file.path))
+			continue
 		}
-		totalSize += file.size
 		if m.maxTotal > 0 && totalSize > m.maxTotal {
 			errs = appendNonNil(errs, os.Remove(file.path))
 		}
