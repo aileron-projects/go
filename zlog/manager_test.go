@@ -147,6 +147,30 @@ func TestFileManager_Manager(t *testing.T) {
 		want := []string{"test.4.txt.gz", "test.5.txt.gz"}
 		ztesting.AssertEqual(t, want, listDirFiles(dir))
 	})
+	t.Run("limit max history and total size", func(t *testing.T) {
+		dir := t.TempDir()
+		copyDir("./testdata/manage/total-size", dir)
+		m := &FileManager{srcDir: dir, dstDir: dir, pattern: "test.%i.txt", maxHistory: 3, maxTotal: 15}
+		err := m.Manage()
+		ztesting.AssertEqual(t, nil, err)
+		want := []string{"test.5.txt"}
+		ztesting.AssertEqual(t, want, listDirFiles(dir))
+	})
+	t.Run("limit max history, max age and total size", func(t *testing.T) {
+		dir := t.TempDir()
+		now := time.Now().Unix()
+		time1, time2 := strconv.FormatInt(now-100, 10), strconv.FormatInt(now-200, 10)
+		time3, time4 := strconv.FormatInt(now-300, 10), strconv.FormatInt(now-400, 10)
+		os.WriteFile(dir+"/test."+time1+".txt", []byte("testdata"), os.ModePerm)
+		os.WriteFile(dir+"/test."+time2+".txt", []byte("testdata"), os.ModePerm)
+		os.WriteFile(dir+"/test."+time3+".txt", []byte("testdata"), os.ModePerm)
+		os.WriteFile(dir+"/test."+time4+".txt", []byte("testdata"), os.ModePerm)
+		m := &FileManager{srcDir: dir, dstDir: dir, pattern: "test.%u.txt", maxHistory: 3, maxAge: 250 * time.Second, maxTotal: 10}
+		err := m.Manage()
+		ztesting.AssertEqual(t, nil, err)
+		want := []string{"test." + time1 + ".txt"}
+		ztesting.AssertEqual(t, want, listDirFiles(dir))
+	})
 }
 
 func listDirFiles(dir string) []string {
